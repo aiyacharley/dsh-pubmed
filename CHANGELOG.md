@@ -2,6 +2,18 @@
 
 本文件自 v0.4.3 起维护，此前版本摘要见 README「版本历史」与 GitHub Releases。格式参照 Keep a Changelog。
 
+## [0.4.4] — 2026-09-30
+
+### Changed
+- **OpenAlex / Semantic Scholar 端点可配**：新增 `OPENALEX_BASE_URL` / `S2_BASE_URL`（补上 v0.4.x 新增两源的漏网硬编码，五族数据源全部支持自建反代）；不配置时行为与 v0.4.3 完全一致
+- **S2 429 退避上限**：S2 调用重试预算降为 2 次（1s+2s ≈ 3s 快速见分晓，其余数据源维持 6 次）——无 key 共享池重度限流时不再拖 60–90s，多源合并立即返回（S2 以 perSource error 报告，其余源照常）；`withNetRetry` 新增可选预算参数，向后兼容
+- **用户图谱 schema 迁移钩子**：读取用户图谱统一经 `migrateUserGraph`（core `loadUserGraph` 单一咽喉点，覆盖 `graph_get` / `graph_commit` 两个读点）——显式 `MIGRATIONS` 步骤表逐级迁移 + 结构规整（`sources`/`count`/`weight` 字段漂移自动修复，杜绝合并抛错与 `NaN`）；缺迁移步骤时保留原版本、绝不只盖版本戳；未来版本透传不降级；无 `version` 字段的旧文件自动升级为 v1
+- **会话图谱内存上限 + 会话键硬化**：`sessionGraphs` LRU 上限 32（淘汰最久未用的会话图并同步清理对应写链，当前会话永不淘汰；被淘汰会话的 `graph_get` 见到空图，重新 `graph_add` 即可）；`sessionKeyOf` 回退链 `agent.id → sessionId → requestId → 'default'`
+
+### Tests
+- 新增 `test/v044-test.mjs`（26 断言）：P1 默认端点与 v0.4.3 一致、注入反代后全部重定向且零泄漏、尾斜杠归一化；P3 S2 429 三次尝试即报错（退避 1s+2s）、NCBI 仍 7 次、恢复路径不受影响；P4 LRU 封顶/淘汰/写链清理/数据丢失语义 + sessionKeyOf 四种回退
+- `test/graph-test.mjs` 扩充 P2 断言：双读点一致迁移、结构规整、未来版本透传、缺步骤不盖戳
+
 ## [0.4.3] — 2026-09-18
 
 ### Added

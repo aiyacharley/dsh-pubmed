@@ -96,4 +96,58 @@ const gU2 = await tools.pubmed_graph_get.execute({ scope: 'user' }, S('any'))
 console.log('reset user -> nodes=' + gU2.user.stats.nodeCount + ' (expect 0)')
 if (gU2.user.stats.nodeCount !== 0) { console.log('USER RESET FAIL'); process.exit(1) }
 
-console.log('GRAPH TEST OK — extract/increment/isolation/commit/persist/reset all pass')
+// 9) v0.4.4 P2 — user-graph schema migration + structure normalization (03 分册 §2)
+console.log('--- P2: user-graph migration hook ---')
+// 9a) 无 version 字段的旧文件：graph_get 读点直接迁移（R1：读点之一）
+userGraph = { nodes: { kw1: { id: 'kw1', type: 'keyword', label: 'microbiota', count: 2, sources: ['11111111'] } }, edges: {} }
+const migGet = await tools.pubmed_graph_get.execute({ scope: 'user' }, S('sM'))
+console.log('graph_get(user) migrated version -> ' + migGet.user.stats.version + ' (expect 1)')
+if (migGet.user.stats.version !== 1) { console.log('MIGRATE READ FAIL'); process.exit(1) }
+if (migGet.user.stats.nodeCount !== 1) { console.log('MIGRATE DATA LOSS FAIL'); process.exit(1) }
+
+// 9b) 缺失字段的旧节点（无 count / 无 sources）：结构规整后 commit 合并不抛错（R3）
+const addM = await tools.pubmed_graph_add.execute({ articles: [a1] }, S('sM'))
+if (!addM.stats || addM.stats.nodeCount < 1) { console.log('P2 SESSION BUILD FAIL'); process.exit(1) }
+const commitM = await tools.pubmed_graph_commit.execute({ confirm: true }, S('sM'))
+console.log('commit(migrated) -> committed=' + commitM.committed + ' nodes=' + commitM.stats.nodeCount + ' edges=' + commitM.stats.edgeCount)
+if (!commitM.committed) { console.log('MIGRATE COMMIT FAIL'); process.exit(1) }
+// 持久化文件带 version:1 且所有节点字段规整（sources 数组 / count 数字）
+if (userGraph.version !== 1) { console.log('VERSION STAMP FAIL'); process.exit(1) }
+for (const n of Object.values(userGraph.nodes)) {
+  if (!Array.isArray(n.sources) || typeof n.count !== 'number') { console.log('NORMALIZE FAIL: ' + n.id); process.exit(1) }
+}
+console.log('normalized persisted graph -> nodes=' + Object.keys(userGraph.nodes).length + ' all fields sane, version=1')
+
+// 9c) 未来版本透传：version:2 的文件不降级、不臆测
+userGraph = { version: 2, nodes: { f1: { id: 'f1', type: 'keyword', label: 'future', count: 1, sources: ['x'] } }, edges: {} }
+const gF = await tools.pubmed_graph_get.execute({ scope: 'user' }, S('sM'))
+console.log('future version passthrough -> ' + gF.user.stats.version + ' (expect 2, no downgrade)')
+if (gF.user.stats.version !== 2) { console.log('FUTURE VERSION FAIL'); process.exit(1) }
+
+// 9d) 缺步骤不盖戳（R2）：把 GRAPH_SCHEMA_VERSION 文本替换为 2 且不提供 MIGRATIONS[2]
+{
+  const v2Source = source.replace('const GRAPH_SCHEMA_VERSION = 1', 'const GRAPH_SCHEMA_VERSION = 2')
+  if (v2Source === source) { console.log('V2 PATCH FAIL (anchor not found)'); process.exit(1) }
+  const registerV2 = new Function(v2Source + '\n; return registerPubmedTools')()
+  let stored2 = { version: 1, nodes: { q1: { id: 'q1', type: 'keyword', label: 'q', count: 1, sources: ['x'] } }, edges: {} }
+  const toolsV2 = {}
+  registerV2({ get: () => undefined }, {
+    defineTool: (o) => o,
+    register: (d) => { toolsV2[d.name] = d },
+    httpGet: async () => { throw new Error('network not used in this test') },
+    sleep: () => Promise.resolve(),
+    storage: {
+      loadUserGraph: () => (stored2 ? JSON.parse(JSON.stringify(stored2)) : null),
+      saveUserGraph: (g) => { stored2 = JSON.parse(JSON.stringify(g)); return true },
+      clearUserGraph: () => { stored2 = null; return true },
+    },
+  })
+  const gV2 = await toolsV2.pubmed_graph_get.execute({ scope: 'user' }, S('v2'))
+  console.log('missing step: version stays ' + gV2.user.stats.version + ' (expect 1, never rubber-stamped to 2)')
+  if (gV2.user.stats.version !== 1) { console.log('RUBBER STAMP FAIL'); process.exit(1) }
+}
+
+// P2 收尾：清空用户图，保持与后续断言（如有）无关
+await tools.pubmed_graph_reset.execute({ scope: 'user' }, S('any'))
+
+console.log('GRAPH TEST OK — extract/increment/isolation/commit/persist/reset/migration all pass')

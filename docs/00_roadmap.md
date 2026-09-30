@@ -4,18 +4,19 @@
 > `00_` 主计划书（本文，所有分册的结论最终汇总于此）；
 > `01_`、`02_`、… 按创建顺序递增的分册（专题详细设计）。
 > 现有分册：[`01_pubtator3-plan.md`](01_pubtator3-plan.md)（P0–P2 功能主线详细设计）、
-> [`02_optimization-review.md`](02_optimization-review.md)（20 项外部优化评审核定）。
+> [`02_optimization-review.md`](02_optimization-review.md)（20 项外部优化评审核定）、
+> [`03_v0.4.4-plan.md`](03_v0.4.4-plan.md)（v0.4.4 质量收尾四项设计 + §10 复核修订记录）。
 > 更新规则：新想法先入本文 §2 再视需要开分册细化；分册完成一项就在本文 §1 打勾并注明版本。
 
 | | |
 |---|---|
 | 当前版本 | v0.4.3（npm latest）· 26 工具 |
-| 下一版本 | v0.4.x+：P2 annotate_text（待上游恢复）+ 缓议项按需捞取 |
+| 下一版本 | **v0.4.4**（质量收尾四项，**已实现/待发布**，见 §1.8、§2.4 与 [`03_v0.4.4-plan.md`](03_v0.4.4-plan.md)）；其后 P2 annotate_text（待上游恢复）+ 缓议项按需捞取 |
 | 维护原则 | 免费直连（不引入付费代理）；纯 JS 免构建；离线测试全覆盖；发布全自动 |
 
 ---
 
-## 1. 已完成（v0.1.0 → v0.4.2）
+## 1. 已完成（v0.1.0 → v0.4.4）
 
 ### 1.1 功能主线（出自 01 分册，P0–P3.9）
 
@@ -91,6 +92,17 @@
 | P3 | **fetch_fulltext 两级链**（NCBI PMC → Europe PMC fullTextXML，EPMC-only OA 也有正文）+ OA location 工厂/来源派发（每个候选位置带 unpaywall/europepmc/openalex 标注 + alsoIn，末尾 Best PDF 推荐，F3 换算 `converted` 回显）+ flag 归一化 | v0.4.3 | ✅ |
 | docs | SKILL.md 路由更新（pmids 捷径 / 两级链 / ID 缓存 / 批量超时 / 新配置键）；README 中英同步；新建 CHANGELOG | v0.4.3 | ✅ |
 
+### 1.8 v0.4.4（质量收尾，待发布 · 详见 [`03_v0.4.4-plan.md`](03_v0.4.4-plan.md)）
+
+| 项 | 内容 | 版本 | 状态 |
+|---|---|---|---|
+| P1 | **OpenAlex / S2 端点可配**：`OPENALEX_BASE_URL` / `S2_BASE_URL` 注入 core 常量（`OPENALEX_API`/`S2_BASE`），统一检索 / `fetch_pdf_oa` / S2 工具全部走可配端点；dynamic 模式维持默认值兜底（D1） | v0.4.4 | ✅ |
+| P2 | **用户图谱 schema 迁移钩子**：`migrateUserGraph` 接入 core `loadUserGraph()` 包装（覆盖 graph_get / graph_commit 双读点）；显式 `MIGRATIONS` 步骤表（缺步骤不盖版本戳）+ `normalizeGraph` 结构规整（保护 mergeGraphs）；`GRAPH_SCHEMA_VERSION` 单一来源 | v0.4.4 | ✅ |
+| P3 | **S2 429 退避上限**：`withNetRetry` 可选预算参数，S2 调用预算 2（~3s 快速失败，perSource 报错、其余源照常）；R8 复查：search_papers 超时维持 180s、注释已更新 | v0.4.4 | ✅ |
+| P4 | **sessionGraphs LRU 上限 32**（while 淘汰 + 写链同步清 + 当前会话保护）+ `sessionKeyOf` 回退链硬化（agent.id → sessionId → requestId → default） | v0.4.4 | ✅ |
+| 测试 | 新增 `test/v044-test.mjs`（26 断言：P1 反代重定向/零泄漏/尾斜杠 + P3 429 快速失败/预算隔离 + P4 LRU/sessionKeyOf）；`graph-test.mjs` 扩 P2 断言（双读点/规整/透传/不盖戳） | v0.4.4 | ✅ |
+| 文档 | README 中英版本历史 + 配置表（五族 BASE_URL + 出网主机补 OpenAlex）；SKILL.md（LRU 语义 + S2 快速降级）；CHANGELOG 建档 0.4.4 | v0.4.4 | ✅ |
+
 ---
 
 ## 2. 计划中（v0.4.x 及以后）
@@ -135,13 +147,26 @@
 | 一.6 citations.js 抽取 | 受 `new Function` 架构约束缓议（core 无法 import；等 ESM 化大步验证动态插件可行性后再动） | 挂起 |
 | 三.3 patch 语义实测 | 裸 `{id,config}` vs `- override:` 的合并冲突行为，需双格式实测 | 缓议 |
 | 一.4 normArgs helper | 参数归一化统一 | 缓议 |
-| 二.2/二.7 | sessionKeyOf 硬化、lookup_citation key 去重 | 缓议 |
-| 四.3/四.4 | CHANGELOG.md、sessionGraphs 内存上限 | 缓议 |
+| 二.2/二.7 | sessionKeyOf 硬化（**→ v0.4.4 P4**）、lookup_citation key 去重 | sessionKeyOf 已纳入 v0.4.4，其余缓议 |
+| 四.3/四.4 | CHANGELOG.md（✅ 0.4.4 已建档）、sessionGraphs 内存上限（**→ v0.4.4 P4**） | 内存上限已纳入 v0.4.4 |
 | biome lint | 选型已定（父项目同款），未接入 | 缓议 |
-| S2 429 退避上限 | 无 key 共享池重度限流时 429+退避可拖慢调用（实测 60-90s）；对 S2 源限重试次数或缩短退避 | 缓议（v0.4.2 实测新增；五轮复测再证：限流窗口内 detail 连续超时而同族工具重试成功）|
+| S2 429 退避上限 | 无 key 共享池重度限流时 429+退避可拖慢调用（实测 60-90s）；对 S2 源限重试次数或缩短退避 | **→ 已纳入 v0.4.4 P3**（03 分册 §3；v0.4.2 实测新增、五轮复测再证） |
 | OpenAlex 独立工具 | OpenAlex 已进统一搜索默认源；是否再出独立工具（含 concepts/OA 字段全量）待评估 | 缓议 |
 | 统一搜索 OA 过滤 | `minCitedBy` / `sourceType`（journal/preprint）等跨源过滤参数 | 缓议 |
 | Web UI 卡片 | 引用卡片/设置卡片（React + tsdown 双构建，架构级）——dsh-ai4scholar 最大差异化，成本最高 | 远期评估 |
+
+### 2.4 v0.4.4 质量收尾（✅ 已实现，待发布 · 2026-09-30；明细已登记 §1.8）
+
+> 定位：**质量收尾包，零新工具**（26 工具不变）。四项详细设计与验收见 [`03_v0.4.4-plan.md`](03_v0.4.4-plan.md)；该分册 §10 记录 2026-09-30 的源码复核修订（含 `loadUserGraph` 双读点、迁移步骤表、D1 结论等）。规模合计约 1.5d。
+
+| 项 | 一句话 | 出处 |
+|---|---|---|
+| P1 | OpenAlex / S2 端点收敛为可配常量（补上 v0.4.x 新增源的漏网硬编码） | 03 分册 §1 · ✅ 已实现（2026-09-30，待 v0.4.4 发布） |
+| P2 | 用户图谱 schema 迁移：显式步骤表 + 结构规整，接入 core `loadUserGraph()` 包装 | 03 分册 §2 · ✅ 已实现（2026-09-30，待 v0.4.4 发布） |
+| P3 | S2 429 退避上限（无 key 共享池限流时快速降级，不再拖 60–90s） | 03 分册 §3 · ✅ 已实现（2026-09-30，待 v0.4.4 发布；R8 复查结论：超时维持 180s、注释已更新） |
+| P4 | `sessionGraphs` LRU 上限 + `sessionKeyOf` 回退链硬化 | 03 分册 §4 · ✅ 已实现（2026-09-30，待 v0.4.4 发布） |
+
+**边界**：不新增工具；不做 P2 annotate_text（上游未恢复）；不做图谱导出/导入、PDF 解析、S2 退避配置化、Web UI 卡片（见 03 分册 §8）。
 
 ---
 
@@ -162,6 +187,7 @@
 
 | 版本 | 内容 | 验收 |
 |---|---|---|
+| **v0.4.4**（待发布） | **质量收尾四项**：P1 OpenAlex/S2 端点可配 + P2 图谱迁移步骤表/结构规整 + P3 S2 429 退避上限 + P4 内存上限/key 硬化。零新工具（26 不变）。设计与验收详见 [`03_v0.4.4-plan.md`](03_v0.4.4-plan.md) | `lib/` 内无端点硬编码散落；图谱两个读点一致迁移；S2 快速降级；内存上限生效；离线测试 19/19 绿（18 既有 + v044）；README/SKILL/CHANGELOG/roadmap 同步 |
 | **v0.4.3** | **P1**（ID 解析缓存，含负结果）+ **P2**（`graph_add` pmids 批量形式 ≤200 + 批量超时预算 120–180s）+ **P3**（`fetch_fulltext` 两级链 PMC → EPMC fullTextXML + OA loc 工厂/来源派发/Best PDF/`converted` 回显 + flag 归一化）+ 文档同步（SKILL/README/CHANGELOG 建档） | 五轮真机回归（26 工具全量×2 + F2 专项碎片=0 + PDF 端到端 Frontiers 2.85MB→pdf_scan 13 页）；离线测试 18/18 文件绿 |
 | **v0.4.2** | **E6**（OA PDF 发现/下载，第 26 个工具）+ **E3e**（检索→下载闭环：结果 OA 标记 + 批量查询）+ **图谱去噪**（A1-A4 + C）+ year 下推修复 + F1/F6 修复 + README 能力优先重构 | 真机全链路验证（Cldn5/Arrb2/Nprl2 × 失眠：检索→OA 批量→签名校验下载→PMC 精读）；离线测试 18/18 文件绿；图谱噪音文章碎片=0 |
 | **v0.4.1** | **统一搜索增强**：默认三源（+OpenAlex）、S2 opt-in、`sort`/`year`（服务端下推）、agent 路由补全 | 真机验证（year 过滤修复、四源合并、OpenAlex 数据完整）；全套离线测试 16/16 绿 |

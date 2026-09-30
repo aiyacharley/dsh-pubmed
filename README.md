@@ -197,7 +197,7 @@ bundle 运行时**零配置即可用**。可选配置建议写进 profile 的 pa
 | `S2_API_KEY` | 无 | Semantic Scholar 免费key：1 req/s（无 key 共享 100 req/5min）|
 | `UNPAYWALL_EMAIL` | 内置地址 | Unpaywall 联系邮箱（须真实邮箱）|
 | `PDF_DIR` / `DSH_PUBMED_PDF_DIR` | `~/.dsh/dsh-pubmed-pdfs/` | PDF 下载目录 |
-| `EUTILS_BASE_URL` / `PUBTATOR_BASE_URL` / `EPMC_BASE_URL` | 官方端点 | 自建反代端点 |
+| `EUTILS_BASE_URL` / `PUBTATOR_BASE_URL` / `EPMC_BASE_URL` / `OPENALEX_BASE_URL` / `S2_BASE_URL` | 官方端点 | 自建反代端点（v0.4.4 起覆盖全部五族数据源）|
 | `SKILL_DOC` | `true` | Agent 路由技能自动注册 |
 | `RELATION_ENDPOINT_REQUIRE_KEYWORD` | `true` | 图谱关系边语义门 |
 | `HEURISTIC_RELATIONS` | `true` | 启发式关系层（false = 纯 curated 图）|
@@ -305,6 +305,7 @@ dsh plugin --profile web update dsh-pubmed@latest     # 或 @0.4.2 指定版本
 
 ## 版本历史
 
+- **v0.4.4** — **质量收尾**（零新工具）：OpenAlex / Semantic Scholar 端点可配（`OPENALEX_BASE_URL` / `S2_BASE_URL`，五族数据源全部支持自建反代）；**用户图谱 schema 迁移钩子**（读取统一经 `migrateUserGraph`——显式步骤表 + 结构规整，旧文件自动升级、漂移字段自动修复、缺步骤不盖版本戳）；**S2 429 快速降级**（重试预算 2 次 ≈3s，不再拖 60–90s，其余源维持 6 次）；会话图谱 LRU 上限 32（写链同步清理）+ `sessionKeyOf` 回退链硬化。
 - **v0.4.3** — **图谱与链路增强**：`graph_add` 支持 `pmids` 批量直入（≤200，自动取文+富集）；`fetch_fulltext` 升级两级链（PMC → Europe PMC fullTextXML，EPMC-only OA 也有正文）；**ID 解析缓存**（含负结果，串联链路零重复解析）；批量工具超时预算（120–180s）；`fetch_pdf_oa` 候选位置带多源来源标注 + Best PDF 推荐 + F3 换算回显。
 - **v0.4.2** — **OA PDF 发现与下载 + 图谱去噪**：新增第 26 个工具 `pubmed_fetch_pdf_oa`——给**单个或批量**（≤10）DOI/PMID/PMCID 聚合 **Unpaywall + Europe PMC + OpenAlex** 三源，返回去重排序的 OA 链接列表；`download:true` 把 PDF 存到本地（文件名用 PMID/DOI，仅落盘不解析）；**PDF 签名校验**（出版社 HTML 拦截页自动跳过）；**统一搜索结果新增 OA 标记**（零额外请求）；**图谱去噪**（语义门 + mermaid 裁剪 + 纯 curated 开关）；新增 `UNPAYWALL_EMAIL` 配置。
 - **v0.4.1** — **统一搜索增强**：`pubmed_search_papers` 默认三源（PubMed + Europe PMC + **OpenAlex**）；`sources` 加 `'s2'`/`'all'`；`sort` 与 `year` 跨源过滤（下推各源查询）；agent 路由描述补全。
@@ -334,7 +335,7 @@ dsh plugin --profile web update dsh-pubmed@latest     # 或 @0.4.2 指定版本
 
 - DSH（任意支持 Cordis bundle 的部署）
 - Node.js ≥ 20（bundle 使用全局 `fetch`）
-- 出网可访问 `eutils.ncbi.nlm.nih.gov`、`www.ncbi.nlm.nih.gov`（PubTator3）、`www.ebi.ac.uk` 与 `api.semanticscholar.org`
+- 出网可访问 `eutils.ncbi.nlm.nih.gov`、`www.ncbi.nlm.nih.gov`（PubTator3）、`www.ebi.ac.uk`、`api.openalex.org` 与 `api.semanticscholar.org`
 
 ---
 

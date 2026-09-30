@@ -220,7 +220,7 @@ patch row `config` (more reliable than environment variables):
 | `S2_API_KEY` | none | Semantic Scholar free key: 1 req/s (without: shared 100 req/5 min) |
 | `UNPAYWALL_EMAIL` | built-in address | Unpaywall contact email (must be a real address) |
 | `PDF_DIR` / `DSH_PUBMED_PDF_DIR` | `~/.dsh/dsh-pubmed-pdfs/` | PDF download directory |
-| `EUTILS_BASE_URL` / `PUBTATOR_BASE_URL` / `EPMC_BASE_URL` | official endpoints | Self-hosted reverse-proxy endpoints |
+| `EUTILS_BASE_URL` / `PUBTATOR_BASE_URL` / `EPMC_BASE_URL` / `OPENALEX_BASE_URL` / `S2_BASE_URL` | official endpoints | Self-hosted reverse-proxy endpoints (v0.4.4: covers all five source families) |
 | `SKILL_DOC` | `true` | Auto-register the agent routing skill |
 | `RELATION_ENDPOINT_REQUIRE_KEYWORD` | `true` | Graph relation-edge semantic gate |
 | `HEURISTIC_RELATIONS` | `true` | Heuristic relation layer (false = pure curated graph) |
@@ -337,6 +337,13 @@ dsh plugin --profile web update dsh-pubmed@latest     # or @0.4.2 for a specific
 
 ## Version history
 
+- **v0.4.4** — **Quality wrap-up** (zero new tools): OpenAlex / Semantic Scholar endpoints are now
+  configurable (`OPENALEX_BASE_URL` / `S2_BASE_URL` — all five source families support self-hosted
+  reverse proxies); **user-graph schema migration hook** (every read goes through `migrateUserGraph` —
+  an explicit step table + structure normalization; old files upgrade automatically, drifted fields are
+  repaired, missing steps never rubber-stamp the version); **S2 429 fast-fail** (retry budget 2, ~3s
+  instead of stalling 60–90s; other sources keep 6); session-graph LRU cap of 32 (write chains cleaned
+  up alongside) + hardened `sessionKeyOf` fallback chain.
 - **v0.4.3** — **Graph & pipeline enhancements**: `graph_add` accepts batch `pmids`
   (≤200, auto-fetch + enrichment); `fetch_fulltext` upgraded to a two-tier chain (PMC → Europe PMC
   fullTextXML — EPMC-only OA articles now have body text); **ID resolution cache** (negative results
@@ -384,7 +391,7 @@ dsh plugin --profile web update dsh-pubmed@latest     # or @0.4.2 for a specific
 - DSH (any deployment that supports Cordis bundles)
 - Node.js ≥ 20 (the bundle uses global `fetch`)
 - Outbound access to `eutils.ncbi.nlm.nih.gov`, `www.ncbi.nlm.nih.gov` (PubTator3),
-  `www.ebi.ac.uk` and `api.semanticscholar.org`
+  `www.ebi.ac.uk`, `api.openalex.org` and `api.semanticscholar.org`
 
 ---
 

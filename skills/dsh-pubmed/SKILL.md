@@ -100,6 +100,8 @@ description: Routing guide for the dsh-pubmed plugin's 26 PubMed / Europe PMC / 
 | `EUTILS_BASE_URL` | NCBI 官方 | 自建反代（E-utilities 家族）端点，可配以扛区域网络波动 |
 | `PUBTATOR_BASE_URL` | PubTator3 官方 | 同上，PubTator 家族 |
 | `EPMC_BASE_URL` | EBI 官方 | 同上，Europe PMC 家族 |
+| `OPENALEX_BASE_URL` | OpenAlex 官方 | 同上，OpenAlex 家族（v0.4.4 起）|
+| `S2_BASE_URL` | Semantic Scholar 官方 | 同上，S2 家族（v0.4.4 起）|
 | `S2_ENABLED` | true | Semantic Scholar 五工具开关 |
 | `S2_API_KEY` | 无 | S2 免费 key：1 req/s（否则共享 100 req/5min）|
 | `UNPAYWALL_EMAIL` | 内置 noreply | `fetch_pdf_oa` 的 Unpaywall 联系邮箱（须真实邮箱）|
@@ -112,7 +114,8 @@ description: Routing guide for the dsh-pubmed plugin's 26 PubMed / Europe PMC / 
 - **`AUTO_GRAPH` 默认开**——fetch_articles 自动入图，不要再手动 graph_add；用户明确要"把检索结果加进图谱"时，`graph_add({pmids})` 一步到位。
 - **fetch_fulltext 是两级链**（PMC → Europe PMC fullTextXML）——EPMC-only OA 文章也有正文；两层级都拿不到才报 unavailable。
 - **用户图谱持久化路径**：`~/.dsh/dsh-pubmed-graph.json`（graph_commit 显式写入）。
+- **会话图谱 LRU 上限（v0.4.4）**：单进程最多保留 32 个会话的图谱，最久未用的被淘汰——被淘汰的会话 `graph_get` 会看到空图（nodeCount 0），重新 `graph_add` 即可；重要内容及时 `graph_commit` 到用户图谱（用户图谱持久化不受影响）。
 - **无代理（大陆直连）能力矩阵**：EBI 双工具全功能；PubTator/NCBI 工具随直连窗口波动（自动重试 + search/convert/find_related 有 EBI 降级）；`spell_check`/`lookup_mesh`/`similar` 为 NCBI 独有；可配 `*_BASE_URL` 自建反代兜底。
 - **@实体 ID 链路**：entity_id 输出（如 `@GENE_CD79A`）→ relations/search 输入；漏 @ 会自动补齐。
 - **S2 是"补充"不是"替代"**：生物医学实体/关系问题仍走 PubTator 工具；S2 补被引数、推荐、标题匹配与全领域覆盖，且无 key 时共享限流（大列表请求注意 pace）。
-- **S2 限流窗口内可能整段超时**：无 key 共享池紧张时，`get_s2_detail`/`search_s2`/`match_paper_by_title` 可能在 60s 工具超时窗口内重试不完（实测同窗口内 citations/recommendations 成功）——属环境限流非故障，间隔重试或稍后再试。
+- **S2 限流快速降级（v0.4.4）**：无 key 共享池 429 时 S2 调用约 3s 内报错（重试预算 2 次），多源合并不再被拖慢——`perSource` 报 s2 错误、其余源照常返回，稍后重试即可；有 key（1 req/s）基本不受影响。
