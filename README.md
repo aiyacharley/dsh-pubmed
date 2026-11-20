@@ -333,7 +333,7 @@ dsh plugin --profile web update dsh-pubmed@latest     # 或 @0.4.2 指定版本
 
 ## 要求
 
-- DSH（任意支持 Cordis bundle 的部署）
+- **DSH 版本无关（任意支持 Cordis bundle 的部署均可装）**：`package.json` **不声明 `dsh.compatibility`**——没有任何宿主版本门槛。插件只依赖两个稳定接口：Cordis bundle 挂载（`dsh.bundle.patch` 插件行）与 dsh-tools 工具注册（`defineTool`/`register`）；纯 JS 免构建、不触碰宿主内部 API，桌面 App 与 CLI（`dsh web`）两种宿主形态均已实测运行。
 - Node.js ≥ 20（bundle 使用全局 `fetch`）
 - 出网可访问 `eutils.ncbi.nlm.nih.gov`、`www.ncbi.nlm.nih.gov`（PubTator3）、`www.ebi.ac.uk`、`api.openalex.org` 与 `api.semanticscholar.org`
 

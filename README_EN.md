@@ -388,7 +388,11 @@ dsh plugin --profile web update dsh-pubmed@latest     # or @0.4.2 for a specific
 
 ## Requirements
 
-- DSH (any deployment that supports Cordis bundles)
+- DSH (**host-version agnostic** — any deployment that supports Cordis bundles can install it): `package.json`
+  declares **no `dsh.compatibility` gate**. The plugin relies on just two stable interfaces — the Cordis
+  bundle mount (`dsh.bundle.patch` plugin row) and dsh-tools tool registration (`defineTool`/`register`);
+  pure JS with no build step and no host-internal APIs. Verified on both host forms: the desktop app and
+  the CLI (`dsh web`).
 - Node.js ≥ 20 (the bundle uses global `fetch`)
 - Outbound access to `eutils.ncbi.nlm.nih.gov`, `www.ncbi.nlm.nih.gov` (PubTator3),
   `www.ebi.ac.uk`, `api.openalex.org` and `api.semanticscholar.org`
